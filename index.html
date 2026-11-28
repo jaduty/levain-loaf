@@ -236,7 +236,7 @@ ol.sched p{margin:0;font-size:14px} ol.sched p b{font-weight:600}
     <div class="f"><label for="salt">Salt</label><div class="num"><input id="salt" type="number" min="0" max="4" step="0.1" value="2"><i>%</i></div></div>
     <div class="f"><label for="wg">Whole wheat<small>or spelt</small></label><div class="num"><input id="wg" type="number" min="0" max="100" step="5" value="20"><i>%</i></div></div>
     <div class="f"><label for="rye">Rye</label><div class="num"><input id="rye" type="number" min="0" max="100" step="5" value="0"><i>%</i></div></div>
-    <div class="f"><label for="sh">Starter hydration<small>your starter before the build</small></label><div class="num"><input id="sh" type="number" min="40" max="200" step="5" value="100"><i>%</i></div></div>
+    <div class="f"><label for="sh">Starter hydration<small id="shNote">set from your starter's feeding (Starter tab)</small></label><div class="num"><input id="sh" type="number" min="40" max="200" step="1" value="100"><i>%</i></div></div>
   </fieldset>
   <fieldset>
     <legend>Add-ins (% of total flour)</legend>
@@ -326,7 +326,7 @@ ol.sched p{margin:0;font-size:14px} ol.sched p b{font-weight:600}
         <div class="f"><label for="stRye">Fed with rye</label><div class="num"><input id="stRye" type="number" min="0" max="100" step="5" placeholder="0"><i>%</i></div></div>
         <p class="blendtxt" id="stBlend"></p>
         <div class="f"><label for="stTemp">Kept at<small>blank = your room temp</small></label><div class="num"><input id="stTemp" type="number" step="1" placeholder="room"><i class="tu">°F</i></div></div>
-        <div class="f"><label for="scRatio">Usual feeding</label><div class="num"><select id="scRatio"><option value="1">1:1:1</option><option value="2">1:2:2</option><option value="3">1:3:3</option><option value="5">1:5:5</option><option value="10">1:10:10</option></select></div></div>
+        <div class="f"><label for="scRatio">Usual feeding</label><div class="num"><select id="scRatio"><option value="1">1:1:1</option><option value="2">1:2:2</option><option value="3">1:3:3</option><option value="5">1:5:5</option><option value="10">1:10:10</option><optgroup label="Stiff (less water)"><option value="3:2">1:3:2 · stiff, 67%</option><option value="5:3">1:5:3 · stiff, 60%</option><option value="10:6">1:10:6 · stiff, 60%</option></optgroup></select></div></div>
         <div class="f dt"><label for="fedAt">Last fed</label><div class="num"><input id="fedAt" type="datetime-local"></div></div>
         <div class="cardbtns"><button type="button" class="btn" id="mNew">I just fed it</button></div>
         <div class="lookask" id="lookAsk" hidden><span id="lookQ">How did your starter look before this feed?</span><div class="chips"><button type="button" data-look="rising">Still rising</button><button type="button" data-look="peak">At peak</button><button type="button" data-look="past">Past peak</button><button type="button" data-look="">Didn't look</button></div></div>
@@ -352,11 +352,13 @@ ol.sched p{margin:0;font-size:14px} ol.sched p b{font-weight:600}
       <input type="hidden" id="planMode" value="counter">
       <div class="cardform" style="margin-bottom:14px">
         <div class="f" id="plEveryRow"><label for="planEvery">Feed every</label><div class="num"><select id="planEvery"><option value="8">8 hours</option><option value="12" selected>12 hours</option><option value="24">24 hours</option></select></div></div>
+        <div class="f" id="plFridgeRow" hidden><label for="fridgeDays">Back out in</label><div class="num"><select id="fridgeDays"><option value="4">3–4 days</option><option value="7" selected>About a week</option><option value="14">About 2 weeks</option></select></div></div>
+        <div class="f" id="plStyleRow" hidden><label for="fridgeStyle">Fridge feed</label><div class="num"><select id="fridgeStyle"><option value="equal" selected>Equal parts (100%)</option><option value="stiff">Stiff (about 60%)</option></select></div></div>
         <div class="f dt" id="plReadyRow" hidden><label for="readyAt">Ready by</label><div class="num"><input id="readyAt" type="datetime-local"></div></div>
       </div>
       <p class="status" id="plHead"></p>
       <ol class="sched" id="plSteps" style="margin-top:10px"></ol>
-      <div class="tblwrap" id="plTblWrap" style="margin-top:14px"><table class="pltbl"><thead><tr><th>Feed</th><th>Peaks in</th><th>Good for</th></tr></thead><tbody id="plTbl"></tbody></table></div>
+      <div class="tblwrap" id="plTblWrap" style="margin-top:14px"><table class="pltbl"><thead><tr id="plTh"><th>Feed</th><th>Peaks in</th><th>Good for</th></tr></thead><tbody id="plTbl"></tbody></table></div>
       <ul class="notes" id="plTips" style="margin-top:14px"></ul>
       <p class="sc-note" id="plBasis"></p>
     </div>
@@ -497,7 +499,7 @@ function calc(){
   const useBox=$('box').value.trim()!=='';
   const fermC=useBox?toC(val('box')):roomC;
   const tf=Math.pow(2,(24-fermC)/8);
-  const peak=clamp(baseModel(rf/rs,fermC)*SB.f*scK().k,1,30);
+  const peak=clamp(baseModel(rf/rs,fermC)*stiffF(lvHyd())*SB.f*scK().k,1,30);
   const rt=v=>r1(v).replace(/\.0$/,'');
   lvCard(peak,rs,rf,rw);
   $('levKv').innerHTML=`<dt>Ratio</dt><dd>${rt(rs)} : ${rt(rf)} : ${rt(rw)}</dd><dt>${esc(mName(true))}</dt><dd>${g(seed)}</dd><dt>New flour</dt><dd>${g(nf)}</dd>${flourRows(nf)}<dt>New water</dt><dd>${g(nw)}</dd><dt>Build makes</dt><dd>${g(need)}</dd><dt>Levain hydration</dt><dd>${Math.round(LH*100)}%</dd><dt>Peaks in about</dt><dd class="hl">${hrs(peak)}</dd>`+
@@ -523,11 +525,10 @@ function calc(){
   const add=(d,h)=>new Date(d.getTime()+h*36e5);
   const [hh,mm]=($('mixAt').value||'09:00').split(':').map(Number);
   const mix=new Date();mix.setHours(hh,mm,0,0);
-  const feed=add(mix,-peak),mFeed=add(feed,-mPeak());
+  const feed=add(mix,-peak),toLiquid=isStiff($('scRatio').value)&&val('r3')>=0.95*val('r2'),mFeed=add(feed,-(toLiquid?plPeak(1):mPeak()));
   const autoly=add(mix,-0.75);
   const bulkEnd=add(mix,bulk), shape=add(bulkEnd,0.5), bake=add(shape,14);
   const ev=[
-    [mFeed,`<b>Feed ${esc(mName())}</b> at 1:${$('scRatio').value}:${$('scRatio').value} so it peaks when you build the levain`],
     [feed,`<b>Build the levain</b> from ${esc(mName())}: ${g(seed)} ${esc(mName())} + ${flourList(nf)} + ${g(nw)} water`],
     [autoly,`<b>Autolyse</b> (optional): flour and water only, ${Math.round(wDisp)}°${unit} water`],
     ...(AI.some(x=>x.soak)?[[add(mix,-1),`<b>Soak</b> ${AI.filter(x=>x.soak).map(x=>x.l||x.n.toLowerCase()).join(' and ')} (see Suggestions)`]]:[]),
@@ -590,7 +591,7 @@ function calc(){
   save();
 }
 
-const ids=['ftype','prot','loaves','addF','totF','doughW','r1','hyd','lev','salt','wg','rye','sh','room','box','flourT','ddt','mixer','mixAt','r2','r3','buildG','a1t','a1p','a2t','a2p','a3t','a3p','scRatio','fedAt','stName','stWW','stRye','lvWW','lvRye','stTemp','keepG','planMode','planEvery','readyAt'];
+const ids=['ftype','prot','loaves','addF','totF','doughW','r1','hyd','lev','salt','wg','rye','sh','room','box','flourT','ddt','mixer','mixAt','r2','r3','buildG','a1t','a1p','a2t','a2p','a3t','a3p','scRatio','fedAt','stName','stWW','stRye','lvWW','lvRye','stTemp','keepG','planMode','planEvery','readyAt','fridgeDays','fridgeStyle'];
 function save(){try{const o={unit,anchor,scTarget:TG};ids.forEach(i=>o[i]=$(i).value);localStorage.setItem('sd-v2',JSON.stringify(o))}catch(e){}try{setDirty()}catch(e){}}
 function load(){try{const o=JSON.parse(localStorage.getItem('sd-v2')||'null');if(!o)return;ids.forEach(i=>{if(o[i]!=null)$(i).value=o[i]});setUnit(o.unit||'F',false);anchor=o.anchor||'doughW';if(o.scTarget==='levain')TG_LOAD='levain'}catch(e){}}
 
@@ -615,6 +616,8 @@ function blendOf(ww,rye){ww=ww||0;rye=Math.min(rye||0,1-ww);return {ww,rye,f:Mat
 function masterBlend(){return blendOf(pctIn('stWW',100),pctIn('stRye',100))}
 function levNewBlend(){const a=pctIn('lvWW',100),b=pctIn('lvRye',100);if(a==null&&b==null)return masterBlend();return blendOf(a,b)}
 // The levain's flour: a little from the starter, the rest from the new flour
+// how wet the levain is overall (starter's own water + new water) vs its flour
+function lvHyd(){const rs=Math.max(.1,val('r1')),rf=Math.max(.1,val('r2')),rw=Math.max(0,val('r3')),SH=Math.max(.01,val('sh')/100);return (rs*SH/(1+SH)+rw)/(rs/(1+SH)+rf)}
 function lvComp(){const rs=Math.max(.1,val('r1')),rf=Math.max(.1,val('r2')),SH=Math.max(.01,val('sh')/100);
   const sF=rs/(1+SH),fm=sF/(sF+rf),m=masterBlend(),nw=levNewBlend();
   return Object.assign(blendOf(fm*m.ww+(1-fm)*nw.ww,fm*m.rye+(1-fm)*nw.rye),{fm})}
@@ -628,8 +631,18 @@ function blendTxt(b){const parts=[];if(b.ww>=0.005)parts.push(`${Math.round(b.ww
   return parts.length?`${Math.round((1-b.ww-b.rye)*100)}% white, ${parts.join(', ')}`:'All white flour'}
 function fermTempC(){return $('box').value.trim()!==''?toC(val('box')):toC(val('room'))}
 function baseModel(ratio,tC){return clamp((4+2.2*Math.log2(Math.max(1,ratio)))*Math.pow(2,(24-tC)/8),1.5,24)}
+// A feed is "f" (1:f:f) or "f:w" (1:f:w, w<f is a stiff starter). Stiff starters ferment more slowly: ~1.2x at 67%, ~1.25x at 60%.
+function feedOf(v){const p=String(v==null||v===''?'1':v).split(':').map(Number);const f=p[0]>0?p[0]:1,w=p[1]>0?p[1]:f;return {f,w,h:w/f}}
+function feedTxt(v){const o=feedOf(v),t=x=>String(Math.round(x*10)/10);return `1:${t(o.f)}:${t(o.w)}`}
+function isStiff(v){return feedOf(v).h<0.95}
+function stiffF(h){return h>=0.95?1:clamp(1+0.6*(1-h),1,1.35)}
+function feedModel(v,tC){const o=feedOf(v);return clamp(baseModel(o.f,tC)*stiffF(o.h),1.5,30)}
+function normRatio(v){const o=feedOf(v);return Math.abs(o.w-o.f)<1e-9?o.f:`${o.f}:${o.w}`}
+function stiffTxt(v){return isStiff(v)?` (stiff, ${Math.round(feedOf(v).h*100)}%)`:''}
+// The Bake page's starter hydration follows the starter's own feeding
+function syncSH(){const h=Math.round(feedOf($('scRatio').value).h*100);if(+$('sh').value!==h){$('sh').value=h}}
 function starterTempC(){return $('stTemp').value.trim()!==''?toC(val('stTemp')):toC(val('room'))}
-function mPeak(){return clamp(baseModel(+$('scRatio').value||1,starterTempC())*masterBlend().f*scK().k,1,30)}
+function mPeak(){return clamp(feedModel($('scRatio').value,starterTempC())*masterBlend().f*scK().k,1,30)}
 function clockAt(fv,h){if(!fv)return null;const d=new Date(new Date(fv).getTime()+h*36e5);return isNaN(d)?null:d}
 function fmtClock(d){return d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+(new Date(d).toDateString()!==new Date().toDateString()?` ${d.toLocaleDateString([], {weekday:'short'})}`:'')}
 function sinceH(fv){if(!fv)return null;const h=(Date.now()-new Date(fv).getTime())/36e5;return h>=0&&h<72?h:null}
@@ -638,7 +651,7 @@ function stShow(){
   $('navStarter').textContent=$('stName').value.trim()?nm:'Starter';$('hNow').textContent=`${nm} now`;try{feedCard()}catch(e){}try{planCard()}catch(e){}
   $('stBlend').textContent=blendTxt(m)+(m.f<0.97?` · peaks about ${Math.round((1-m.f)*100)}% sooner than all-white`:'');
   const pk=mPeak(),fv=$('fedAt').value,el=sinceH(fv),st=$('mStat');st.textContent='';
-  if(el==null){st.textContent=`At 1:${$('scRatio').value}:${$('scRatio').value} it usually peaks about ${hrs(pk)} after feeding. Tap "I just fed it" when you feed.`}
+  if(el==null){st.textContent=`At ${feedTxt($('scRatio').value)}${stiffTxt($('scRatio').value)} it usually peaks about ${hrs(pk)} after feeding. Tap "I just fed it" when you feed.`}
   else{const at=clockAt(fv,pk);st.append(`Fed ${hrs(el)} ago. `);const b=document.createElement('b');b.textContent=el<pk?`Peaks around ${fmtClock(at)}`:el<pk*1.4?'At or near peak now':'Probably past peak';st.append(b,'.')}
   for(const id of ['lvWW','lvRye'])$(id).placeholder='same';
 }
@@ -650,20 +663,22 @@ function lvCard(peak,rs,rf,rw){
 
 // ---------- Feeding card ----------
 function feedCard(){
-  const r=+$('scRatio').value||1,keep=$('keepG').value.trim()===''?100:Math.max(0,val('keepG'));
-  const st=keep/(1+2*r),fl=st*r,wa=st*r,b=masterBlend(),nm=mName(true);
+  const rv=$('scRatio').value,o=feedOf(rv),keep=$('keepG').value.trim()===''?100:Math.max(0,val('keepG'));
+  const st=keep/(1+o.f+o.w),fl=st*o.f,wa=st*o.w,b=masterBlend(),nm=mName(true);
   const parts=[];const w=fl*(1-b.ww-b.rye);
   if(w>=0.5)parts.push([$('ftype').value==='bread'||$('ftype').value==='bread2'?'Bread flour':'White flour',w]);if(fl*b.ww>=0.5)parts.push(['Whole wheat',fl*b.ww]);if(fl*b.rye>=0.5)parts.push(['Rye',fl*b.rye]);
-  $('feedKv').innerHTML=`<dt>Ratio</dt><dd>1 : ${r} : ${r}</dd><dt>${esc(nm)}</dt><dd>${g(st)}</dd><dt>Flour</dt><dd>${g(fl)}</dd>`+
+  $('feedKv').innerHTML=`<dt>Ratio</dt><dd>${feedTxt(rv).split(':').join(' : ')}${stiffTxt(rv)}</dd><dt>${esc(nm)}</dt><dd>${g(st)}</dd><dt>Flour</dt><dd>${g(fl)}</dd>`+
     (parts.length>1?parts.map(([n,v])=>`<dt class="sub">${n}</dt><dd class="sub">${g(v)}</dd>`).join(''):'')+
     `<dt>Water</dt><dd>${g(wa)}</dd><dt>Makes</dt><dd>${g(keep)}</dd>`;
   const pk=mPeak(),fv=$('fedAt').value,el=sinceH(fv),nx=$('feedNext');
   const tTxt=`${Math.round(fromC(starterTempC()))}°${unit}`;
-  if(el==null){nx.textContent=`At 1:${r}:${r} and ${tTxt}, ${mName()} peaks about ${hrs(pk)} after feeding. On the counter, feed again around each peak; to slow it down, put it in the fridge within an hour of feeding.`;return}
+  const stf=isStiff(rv)?` Stiff starters dome rather than double: look for a rise of about 1.5–2× and a dome that is just starting to flatten.`:'';
+  if(el==null){nx.textContent=`At ${feedTxt(rv)} and ${tTxt}, ${mName()} peaks about ${hrs(pk)} after feeding. On the counter, feed again around each peak; to slow it down, put it in the fridge within an hour of feeding.`+stf;return}
   const at=clockAt(fv,pk);
   nx.textContent=el<pk?`Next peak around ${fmtClock(at)}. To keep it on the counter, feed again then. To pause it, put it in the fridge now (within an hour of feeding is best).`
     :el<pk*1.4?'At or near peak now: a good time to feed again, build a levain, or bake with it.'
     :`Past peak (fed ${hrs(el)} ago). Feed it soon, or put it in the fridge if you're not baking for a while.`;
+  nx.textContent+=stf;
 }
 function showView(v){
   const st=v==='starter';$('viewBake').hidden=st;$('viewStarter').hidden=!st;
@@ -676,11 +691,11 @@ window.addEventListener('hashchange',()=>showView(/^#?starter$/.test(location.ha
 
 // ---------- Feeding plan ----------
 const PL_RATIOS=[1,2,3,5,10,15,20];
-function plPeak(r,tC){return clamp(baseModel(r,tC==null?starterTempC():tC)*masterBlend().f*scK().k,1,30)}
-function plGrams(r){const keep=$('keepG').value.trim()===''?100:Math.max(0,val('keepG'));const st=keep/(1+2*r);return `${g(st)} ${esc(mName())} + ${g(st*r)} flour + ${g(st*r)} water`}
-function plRatioTxt(r){const x=Math.round(r*10)/10;return `1:${x}:${x}`}
+function plPeak(r,tC){return clamp(feedModel(r,tC==null?starterTempC():tC)*masterBlend().f*scK().k,1,30)}
+function plGrams(r){const keep=$('keepG').value.trim()===''?100:Math.max(0,val('keepG')),o=feedOf(r);const st=keep/(1+o.f+o.w);return `${g(st)} ${esc(mName())} + ${g(st*o.f)} flour + ${g(st*o.w)} water`}
+function plRatioTxt(r){return feedTxt(r)}
 function nextMix(){const [hh,mm]=($('mixAt').value||'09:00').split(':').map(Number);const d=new Date();d.setHours(hh,mm,0,0);if(d.getTime()<Date.now()+60*6e4)d.setDate(d.getDate()+1);return d}
-function lvPeakH(){const rs=Math.max(.1,val('r1')),rf=Math.max(.1,val('r2'));return clamp(baseModel(rf/rs,fermTempC())*lvComp().f*scK().k,1,30)}
+function lvPeakH(){const rs=Math.max(.1,val('r1')),rf=Math.max(.1,val('r2'));return clamp(baseModel(rf/rs,fermTempC())*stiffF(lvHyd())*lvComp().f*scK().k,1,30)}
 function plStep(d,html){return `<li><time>${fmtTime(d)}<small>${dayWord(d).trim()}</small></time><p>${html}</p></li>`}
 function planTips(){
   const O=SCLOG.slice(-8).map(obsOf).filter(Boolean),tips=[];
@@ -694,7 +709,7 @@ function planTips(){
 function planCard(){
   const mode=$('planMode').value||'counter',tC=starterTempC(),T=`${Math.round(fromC(tC))}°${unit}`,nm=esc(mName()),NM=esc(mName(true));
   ['Counter','Fridge','Ready'].forEach(k=>$('pl'+k).setAttribute('aria-pressed',mode===k.toLowerCase()));
-  $('plEveryRow').hidden=mode!=='counter';$('plReadyRow').hidden=mode!=='ready';
+  $('plEveryRow').hidden=mode!=='counter';$('plFridgeRow').hidden=mode!=='fridge';$('plStyleRow').hidden=mode!=='fridge';$('plReadyRow').hidden=mode!=='ready';
   const head=$('plHead'),steps=$('plSteps'),tbl=$('plTbl');head.innerHTML='';steps.innerHTML='';
   const now=new Date(),add=(d,h)=>new Date(d.getTime()+h*36e5),fv=$('fedAt').value,fed=fv?new Date(fv):null;
   let best=null;
@@ -721,29 +736,49 @@ function planCard(){
       steps.innerHTML=plStep(now,`<b>Feed ${plRatioTxt(best)}</b>`)+plStep(add(now,plPeak(best,tC)),`<b>Peak</b>: build your levain or use it`);
     }
   }else{
-    // Fridge: weekly care, plus a wake-up schedule for the next bake
-    const outH=[plPeak(2,tC)*0.3,plPeak(2,tC)*0.45];
-    head.innerHTML=`<b>Weekly care:</b> once a week, feed <b>1:2:2</b> (${plGrams(2)}), leave it on the counter about ${hrs(outH[0])}–${hrs(outH[1])} until it rises 25–50%, then refrigerate. A little activity before chilling keeps it healthy for the week.`;
+    // Fridge: the feed has to last until it comes back out. Start from the usual rule of thumb for the gap
+    // (3–4 days 1:2:2, a week 1:5:5, two weeks 1:10:10), then shift it by what the log says about this starter:
+    // a fast starter, a lot of whole grain, a warm kitchen, or often caught past peak -> bigger feed; a slow one -> smaller.
+    const stiff=$('fridgeStyle').value==='stiff',days=+$('fridgeDays').value||7,K=scK(),bfM=masterBlend().f;
+    // stiff feeds last longer for the same food, so each one covers a longer gap
+    const FR=stiff?['3:2','5:3','7:4','10:6','15:9','20:12']:[2,3,5,7,10,15,20];
+    let idx=stiff?(days<=4?0:days<=7?1:3):FR.indexOf(days<=4?2:days<=7?5:10),why=[];
+    const fast=K.n>=2&&K.k<0.85,slow=K.n>=2&&K.k>1.2,grain=bfM<0.93;
+    if(fast){idx++;why.push(`peaks about ${Math.round((1-K.k)*100)}% sooner than typical`)}
+    if(slow){idx--;why.push(`peaks about ${Math.round((K.k-1)*100)}% later than typical`)}
+    if(grain){idx++;why.push('gets a lot of whole grain, which ferments faster')}
+    idx=clamp(idx,0,FR.length-1);const fr=FR[idx];
+    const outFor=r=>{const pk=plPeak(r,tC);return [clamp(pk*0.25,0.5,4),clamp(pk*0.4,1,5)]};
+    const outH=outFor(fr);
+    const gap=days<=4?'3–4 days':days<=7?'a week':'2 weeks';
+    const LAST=stiff?{'3:2':'About a week','5:3':'1–2 weeks','7:4':'About 2 weeks','10:6':'2–3 weeks','15:9':'3+ weeks','20:12':'3–4 weeks'}:null;
+    head.innerHTML=`<b>Before the fridge:</b> feed <b>${plRatioTxt(fr)}</b> (${plGrams(fr)}), leave it on the counter about ${hrs(outH[0])}–${hrs(outH[1])} until it rises 25–50%, then refrigerate. That gives ${nm} enough food to rest about ${gap} without going hungry and sour.`+(stiff?` A stiff feed keeps ${nm} calmer in the fridge, with less hooch; it domes rather than doubles, so 25–50% up is plenty.`:'')+
+      ` <span style="color:var(--muted)">`+(why.length?`Picked for ${nm}: it ${why.join(' and ')}.`:K.n>=2?`From ${nm}'s log, it peaks close to typical (${hrs(plPeak(5,tC))} after a 1:5:5 feed at ${T}), so the standard feed for ${gap} fits.`:`Based on typical timing until the feeding log has a few readings.`)+`</span>`;
+    if(days>=14)head.innerHTML+=` After two weeks, plan on three wake-up feeds instead of two if it's slow to double.`;
     const mix=nextMix(),build=add(mix,-lvPeakH()),p1=plPeak(1,tC),wake=p1*1.3;
     const feed2=add(build,-p1),feed1=add(feed2,-wake);
     const rows=[];
     if(feed1>now){
-      rows.push(plStep(feed1,`<b>Take ${nm} out</b> and feed right away at 1:1:1 (keep about 20–30 g, discard the rest). No need to warm it first; this first feed runs about 30% slower from cold.`));
+      rows.push(plStep(feed1,`<b>Take ${nm} out</b> and feed right away at 1:1:1 (keep about 20–30 g, discard the rest)${stiff?', with equal flour and water so it goes back to a regular 100% starter':''}. No need to warm it first; this first feed runs about 30% slower from cold.`));
       rows.push(plStep(feed2,`<b>Feed again 1:1:1</b> when it has roughly doubled. It should be lively now.`));
     }else if(add(build,-p1)>now){
-      rows.push(plStep(add(build,-p1),`<b>Take ${nm} out and feed 1:1:1</b>. There's only time for one wake-up feed, so give it a warm spot.`));
+      rows.push(plStep(add(build,-p1),`<b>Take ${nm} out and feed 1:1:1</b>. There's only time for one wake-up feed, so give it a warm spot${stiff?'; coming from stiff, it will be a little slower and a touch drier than usual':''}.`));
     }else rows.push(plStep(now,`<b>Not enough time to wake ${nm} for this mix time.</b> Move the Mix time later on the Bake page, or build the levain now and give it extra time.`));
     rows.push(plStep(build,`<b>Build the levain</b> from ${nm} at its peak (see the Bake page for amounts).`));
-    rows.push(plStep(add(build,0.1),`<b>Feed what's left 1:2:2</b>, leave it out ${hrs(outH[0])}–${hrs(outH[1])}, then back in the fridge.`));
+    rows.push(plStep(add(build,0.1),`<b>Feed what's left ${plRatioTxt(fr)}</b>, leave it out ${hrs(outH[0])}–${hrs(outH[1])}, then back in the fridge.`));
     rows.push(plStep(mix,`<b>Mix</b> the dough (Mix time on the Bake page).`));
     const night=[feed1,feed2,build].some(d=>d>now&&(d.getHours()>=23||d.getHours()<6));
     if(night)rows.push(`<li style="border:0;padding:8px 0 0"><p style="color:var(--muted)">Some steps land overnight. To sleep through, give the second feed at bedtime at <b>1:5:5</b> instead (it peaks about ${hrs(plPeak(5,tC))} later) and build the levain when you get up, or move the Mix time later.</p></li>`);
     steps.innerHTML=`<li style="border:0;padding:4px 0 6px"><p><b>To bake from the fridge</b>, for your next mix at ${fmtTime(mix)}${dayWord(mix)}:</p></li>`+rows.join('');
-    best=2;
+    best=fr;
+    $('plTh').innerHTML='<th>Fridge feed</th><th>Counter first</th><th>Lasts about</th>';
+    const SHOW=stiff?['3:2','5:3','10:6','15:9']:[2,5,10,15];
+    tbl.innerHTML=SHOW.concat(!SHOW.includes(fr)?[fr]:[]).sort((a,b)=>feedOf(a).f-feedOf(b).f).map(r=>{const o=outFor(r),q=feedOf(r).f;const last=stiff?LAST[r]:q<=2?'3–4 days':q<=3?'4–5 days':q<=5?'About a week':q<=7?'7–10 days':q<=10?'About 2 weeks':'2–3 weeks';
+      return `<tr${r===fr?' class="best"':''}><td>${plRatioTxt(r)}</td><td>${hrs(o[0])}–${hrs(o[1])}</td><td>${last}</td></tr>`}).join('');
   }
+  if(mode!=='fridge'){$('plTh').innerHTML='<th>Feed</th><th>Peaks in</th><th>Good for</th>';
   tbl.innerHTML=[1,2,3,5,10].map(r=>{const pk=plPeak(r,tC);const use=pk<=6?'Quick turnaround, warm days':pk<=9?'Feeding twice a day':pk<=13?'Overnight, or every 12 h':'Once a day, or a long gap';
-    return `<tr${r===best&&mode!=='fridge'?' class="best"':''}><td>${plRatioTxt(r)}</td><td>${hrs(pk)}</td><td>${use}</td></tr>`}).join('');
-  $('plTblWrap').hidden=mode==='fridge';
+    return `<tr${r===best?' class="best"':''}><td>${plRatioTxt(r)}</td><td>${hrs(pk)}</td><td>${use}</td></tr>`}).join('');}
   $('plTips').innerHTML=planTips().map(([c,t,b])=>`<li class="${c}"><b>${t}</b>${b}</li>`).join('');
   const K=scK();
   $('plBasis').textContent=`Times use ${mName()} kept at ${Math.round(fromC(tC))}°${unit}${K.n?` and ${K.n} reading${K.n>1?'s':''} from the feeding log`:' and typical timing. When you tap "I just fed it", answering how it looked personalizes them'}.`;
@@ -771,16 +806,18 @@ function scSaveLog(){SCLOG=SCLOG.slice(-80);SCSYNC.dirty=true;try{localStorage.s
 // feed (ratio, temperature, flour), it becomes x = hours / typical peak hours:
 //   at peak -> a point estimate; still rising -> the peak is later (lower bound); past peak -> earlier (upper bound).
 function obsOf(e){
-  if(!e||e.del)return null;
+  if(!e||e.del||e.dup)return null;
   if(e.kind==='feed'){if(!e.look||!e.prev||!(e.prev.el>0))return null;
-    const x=e.prev.el/(baseModel(e.prev.ratio,e.prev.tC)*(e.prev.bf||1));
+    const x=e.prev.el/(feedModel(e.prev.ratio,e.prev.tC)*(e.prev.bf||1));
     return e.look==='peak'?{x,kind:'point'}:e.look==='rising'?{x,kind:'low'}:e.look==='past'?{x,kind:'high'}:null}
-  if(e.kind==='ai'){if(!(e.el>0))return null;const x=e.el/(baseModel(e.ratio,e.tC)*(e.bf||1));
+  if(e.kind==='ai'){if(!(e.el>0))return null;const x=e.el/(feedModel(e.ratio,e.tC)*(e.bf||1));
     return e.stage==='peak'?{x,kind:'point'}:e.stage==='near_peak'?{x:x*1.15,kind:'point'}:(e.stage==='rising'||e.stage==='just_fed')?{x,kind:'low'}:(e.stage==='falling'||e.stage==='collapsed')?{x,kind:'high'}:null}
-  if(e.el>0&&e.ratio){const x=e.el/(baseModel(e.ratio,e.tC)*(e.bf||1));if(/Falling|Collapsed/.test(e.result||''))return {x,kind:'high'};if(e.peakObs)return {x,kind:'point'}}
+  if(e.el>0&&e.ratio){const x=e.el/(feedModel(e.ratio,e.tC)*(e.bf||1));if(/Falling|Collapsed/.test(e.result||''))return {x,kind:'high'};if(e.peakObs)return {x,kind:'point'}}
   return null;
 }
+function markDups(){let last=null;SCLOG.forEach(e=>{if(e.kind==='ai'&&!e.del){e.dup=!!(last&&e.t-last<30*6e4);last=e.t}})}
 function scK(){
+  markDups();
   const O=SCLOG.slice(-30).map(obsOf).filter(Boolean);
   const P=O.filter(o=>o.kind==='point').map(o=>o.x).sort((a,b)=>a-b);
   let k=P.length?(P.length%2?P[(P.length-1)/2]:(P[P.length/2-1]+P[P.length/2])/2):1;
@@ -797,15 +834,15 @@ function saveFeed(){FEED.meta={savedAt:Date.now(),fedAt:$('fedAt').value||'',rat
   try{localStorage.setItem('sd-feed-meta',JSON.stringify(FEED.meta))}catch(e){}if(SCSYNC.ref)scPush()}
 function applyFeed(m){FEED.meta={savedAt:m.savedAt,fedAt:typeof m.fedAt==='string'?m.fedAt:'',ratio:String(m.ratio||$('scRatio').value)};
   if(typeof m.fedAt==='string')$('fedAt').value=m.fedAt;
-  if(m.ratio&&[...$('scRatio').options].some(o=>o.value===String(m.ratio)))$('scRatio').value=String(m.ratio);
+  if(m.ratio&&[...$('scRatio').options].some(o=>o.value===String(m.ratio))){$('scRatio').value=String(m.ratio);syncSH()}
   try{localStorage.setItem('sd-feed-meta',JSON.stringify(FEED.meta))}catch(e){}calc()}
 function feedNote(){}
-$('fedAt').addEventListener('change',saveFeed);$('scRatio').addEventListener('change',saveFeed);
+$('fedAt').addEventListener('change',saveFeed);$('scRatio').addEventListener('change',()=>{syncSH();saveFeed();calc()});
 
 // ----- "I just fed it" logs the feed, then asks one optional question about the previous one -----
 function feedNow(){
   const now=Date.now(),prevFv=$('fedAt').value,prevT=prevFv?new Date(prevFv).getTime():NaN;
-  const r=+$('scRatio').value||1,tC=starterTempC(),bf=masterBlend().f;
+  const r=normRatio($('scRatio').value),tC=starterTempC(),bf=masterBlend().f;
   const last=SCLOG.filter(e=>e.kind==='feed'&&!e.del).slice(-1)[0],lastMatches=last&&!isNaN(prevT)&&Math.abs(last.t-prevT)<3*6e4;
   const gap=(now-prevT)/36e5;
   const prev=!isNaN(prevT)&&gap>0.25&&gap<96?{el:gap,ratio:lastMatches?last.ratio:r,tC:lastMatches?last.tC:tC,bf:lastMatches?last.bf:bf}:null;
@@ -843,7 +880,7 @@ function scRenderLog(force){
     const td=x=>{const c=document.createElement('td');if(x instanceof Node)c.append(x);else c.textContent=x;tr.append(c);return c};
     td(d.toLocaleDateString([], {month:'short',day:'numeric'})+' '+d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}));
     if(e.kind==='feed'){
-      td(`Fed 1:${e.ratio}:${e.ratio}`);td(e.prev?hrs(e.prev.el):'—');
+      td(`Fed ${feedTxt(e.ratio)}`);td(e.prev?hrs(e.prev.el):'—');
       if(e.prev){const sel=document.createElement('select');sel.setAttribute('aria-label','How it looked before this feed');
         [['','—'],['rising','Still rising'],['peak','At peak'],['past','Past peak']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;sel.append(o)});
         sel.value=e.look||'';const pick=()=>{const x=SCLOG.find(y=>y.t===e.t),v=sel.value||null;dbg(`picked ${v||'blank'}${x?'':' (NOT FOUND)'}`);if(x&&x.look!==v){x.look=v;x.m=Date.now();scSaveLog();calc()}};sel.addEventListener('change',pick);sel.addEventListener('input',pick);sel.addEventListener('blur',pick);td(sel)}else td('—');
@@ -858,8 +895,8 @@ function scRenderLog(force){
 // ----- Claude photo check (Claude-hosted app only) -----
 const SC={now:{url:null,file:null},lastAI:null};
 function scContext(){
-  const ratio=+$('scRatio').value||1,tC=starterTempC(),K=scK(),bf=masterBlend().f;
-  return {ratio,label:`1:${ratio}:${ratio}`,tC,bf,K,peak:clamp(baseModel(ratio,tC)*bf*K.k,1,30),el:sinceH($('fedAt').value)};
+  const ratio=normRatio($('scRatio').value),tC=starterTempC(),K=scK(),bf=masterBlend().f;
+  return {ratio,label:feedTxt(ratio),stiff:isStiff(ratio),hyd:Math.round(feedOf(ratio).h*100),tC,bf,K,peak:clamp(feedModel(ratio,tC)*bf*K.k,1,30),el:sinceH($('fedAt').value)};
 }
 function starterCheck(){
   const s=$('scSum');if(!s)return;const c=scContext();s.textContent='';
@@ -894,7 +931,7 @@ async function scAsk(){
   if(!now){out.hidden=false;out.textContent=`Take a side photo of ${mName()} first.`;return}
   const c=scContext(),nm=$('stName').value.trim().slice(0,40).replace(/["\\]/g,''),comp=masterBlend();
   const flourTxt=`${Math.round(comp.ww*100)}% whole wheat, ${Math.round(comp.rye*100)}% rye and the rest white flour`;
-  const hist=`This jar is the baker's starter${nm?`, named "${nm}"`:''}, fed at ${c.label} (starter : flour : water by weight) with ${flourTxt}. `+
+  const hist=`This jar is the baker's starter${nm?`, named "${nm}"`:''}, fed at ${c.label} (starter : flour : water by weight) with ${flourTxt}. `+(c.stiff?`That makes it a stiff starter at about ${c.hyd}% hydration: it should look like a firm, domed dough with a finer, tighter bubble structure, and rise about 1.5–2× rather than doubling; judge peak by the dome just starting to flatten. `:'')+
     'Whole wheat and especially rye make a culture rise faster, look darker and more speckled, and have a denser, pastier texture with smaller bubbles than an all-white one; judge it against that. '+
     (c.K.n?`The baker's log of ${c.K.n} earlier reading${c.K.n>1?'s':''} shows this starter runs about ${Math.round(Math.abs(c.K.k-1)*100)}% ${c.K.k<1?'faster':'slower'} than typical, so at this ratio, temperature and flour it should peak around ${c.peak.toFixed(1)} hours after feeding. `:`At this ratio, temperature and flour it typically peaks around ${c.peak.toFixed(1)} hours after feeding. `);
   const prompt=`You are an experienced sourdough baker looking at a photo of a home baker's starter to judge where it is in its rise-and-fall cycle, whether it's healthy, and what to do next. The baker may be troubleshooting or reviving it after time in the fridge.\n`+
