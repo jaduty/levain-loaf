@@ -769,7 +769,18 @@ function planCard(){
     rows.push(plStep(mix,`<b>Mix</b> the dough (Mix time on the Bake page).`));
     const night=[feed1,feed2,build].some(d=>d>now&&(d.getHours()>=23||d.getHours()<6));
     if(night)rows.push(`<li style="border:0;padding:8px 0 0"><p style="color:var(--muted)">Some steps land overnight. To sleep through, give the second feed at bedtime at <b>1:5:5</b> instead (it peaks about ${hrs(plPeak(5,tC))} later) and build the levain when you get up, or move the Mix time later.</p></li>`);
-    steps.innerHTML=`<li style="border:0;padding:4px 0 6px"><p><b>To bake from the fridge</b>, for your next mix at ${fmtTime(mix)}${dayWord(mix)}:</p></li>`+rows.join('');
+    // Refresh without baking: same feed as before the fridge, due again after the chosen gap
+    const fdt=fed&&!isNaN(fed)?fed:null,due=fdt?add(fdt,days*24):null,overdue=due&&due<now;
+    const dueTxt=due?(overdue?`<b>Due now</b> (last fed ${fdt.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'})})`:`Next one due by <b>${due.toLocaleDateString([], {weekday:'long',month:'short',day:'numeric'})}</b>`):'Tap "I just fed it" when you do it, and the app will say when the next one is due';
+    const keepSeed=(()=>{const keep=$('keepG').value.trim()===''?100:Math.max(0,val('keepG')),o=feedOf(fr);return keep/(1+o.f+o.w)})();
+    const refresh=`<li style="border:0;padding:4px 0 6px"><p><b>Refresh without baking</b>, ${days<=4?'every 3–4 days':days<=7?'about once a week':'about every 2 weeks'}. ${dueTxt}.</p></li>`+
+      [`<b>Take ${nm} out.</b> No need to warm it up first. If there's grey liquid (hooch) on top, pour it off.`,
+       `<b>Keep ${g(keepSeed)}, discard the rest</b> (or use the discard for crackers or pancakes).`,
+       `<b>Feed ${plRatioTxt(fr)}</b>: ${plGrams(fr)}. Mix well${stiff?'; it will be a firm dough':''}, then tap <b>I just fed it</b> above so the log keeps track.`,
+       `<b>Leave it on the counter ${hrs(outH[0])}–${hrs(outH[1])}</b>, until it rises 25–50%${stiff?' and starts to dome':''}.`,
+       `<b>Back in the fridge</b>, lid on loosely. It's good for about ${gap}.`].map((t,i)=>`<li><time>${i+1}</time><p>${t}</p></li>`).join('')+
+      (overdue&&now-due>days*24*36e5*0.5?`<li style="border:0;padding:6px 0 0"><p style="color:var(--muted)">It's been a while. If ${nm} looks sluggish after this refresh, give it one or two 1:1:1 feeds on the counter before it goes back in.</p></li>`:'');
+    steps.innerHTML=refresh+`<li style="border:0;padding:14px 0 6px"><p><b>To bake from the fridge</b>, for your next mix at ${fmtTime(mix)}${dayWord(mix)}:</p></li>`+rows.join('');
     best=fr;
     $('plTh').innerHTML='<th>Fridge feed</th><th>Counter first</th><th>Lasts about</th>';
     const SHOW=stiff?['3:2','5:3','10:6','15:9']:[2,5,10,15];
