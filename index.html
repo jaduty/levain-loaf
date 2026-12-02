@@ -336,7 +336,8 @@ ol.sched p{margin:0;font-size:14px} ol.sched p b{font-weight:600}
     <section>
       <h2>Feeding</h2>
       <div class="card cardform">
-        <div class="f"><label for="keepG">Feed to make<small>how much starter you keep</small></label><div class="num"><input id="keepG" type="number" min="0" step="10" placeholder="100"><i>g</i></div></div>
+        <div class="f"><label for="seedG">Starter to feed<small>how much you start with</small></label><div class="num"><input id="seedG" type="number" min="0" step="1"><i>g</i></div></div>
+        <div class="f"><label for="keepG">Feed to make<small>or set the total instead</small></label><div class="num"><input id="keepG" type="number" min="0" step="10" placeholder="100"><i>g</i></div></div>
         <dl class="kv" id="feedKv"></dl>
         <p class="status" id="feedNext"></p>
       </div>
@@ -591,7 +592,7 @@ function calc(){
   save();
 }
 
-const ids=['ftype','prot','loaves','addF','totF','doughW','r1','hyd','lev','salt','wg','rye','sh','room','box','flourT','ddt','mixer','mixAt','r2','r3','buildG','a1t','a1p','a2t','a2p','a3t','a3p','scRatio','fedAt','stName','stWW','stRye','lvWW','lvRye','stTemp','keepG','planMode','planEvery','readyAt','fridgeDays','fridgeStyle'];
+const ids=['ftype','prot','loaves','addF','totF','doughW','r1','hyd','lev','salt','wg','rye','sh','room','box','flourT','ddt','mixer','mixAt','r2','r3','buildG','a1t','a1p','a2t','a2p','a3t','a3p','scRatio','fedAt','stName','stWW','stRye','lvWW','lvRye','stTemp','keepG','seedG','planMode','planEvery','readyAt','fridgeDays','fridgeStyle'];
 function save(){try{const o={unit,anchor,scTarget:TG};ids.forEach(i=>o[i]=$(i).value);localStorage.setItem('sd-v2',JSON.stringify(o))}catch(e){}try{setDirty()}catch(e){}}
 function load(){try{const o=JSON.parse(localStorage.getItem('sd-v2')||'null');if(!o)return;ids.forEach(i=>{if(o[i]!=null)$(i).value=o[i]});setUnit(o.unit||'F',false);anchor=o.anchor||'doughW';if(o.scTarget==='levain')TG_LOAD='levain'}catch(e){}}
 
@@ -663,8 +664,10 @@ function lvCard(peak,rs,rf,rw){
 
 // ---------- Feeding card ----------
 function feedCard(){
-  const rv=$('scRatio').value,o=feedOf(rv),keep=$('keepG').value.trim()===''?100:Math.max(0,val('keepG'));
-  const st=keep/(1+o.f+o.w),fl=st*o.f,wa=st*o.w,b=masterBlend(),nm=mName(true);
+  const rv=$('scRatio').value,o=feedOf(rv),A=feedAmts(rv),keep=A.total;
+  const st=A.st,fl=A.fl,wa=A.wa,b=masterBlend(),nm=mName(true);
+  // show the other field's value as a hint
+  if($('seedG').value.trim()!==''){$('keepG').placeholder=String(Math.round(keep))}else{$('keepG').placeholder='100';$('seedG').placeholder=String(Math.round(st))}
   const parts=[];const w=fl*(1-b.ww-b.rye);
   if(w>=0.5)parts.push([$('ftype').value==='bread'||$('ftype').value==='bread2'?'Bread flour':'White flour',w]);if(fl*b.ww>=0.5)parts.push(['Whole wheat',fl*b.ww]);if(fl*b.rye>=0.5)parts.push(['Rye',fl*b.rye]);
   $('feedKv').innerHTML=`<dt>Ratio</dt><dd>${feedTxt(rv).split(':').join(' : ')}${stiffTxt(rv)}</dd><dt>${esc(nm)}</dt><dd>${g(st)}</dd><dt>Flour</dt><dd>${g(fl)}</dd>`+
@@ -692,7 +695,12 @@ window.addEventListener('hashchange',()=>showView(/^#?starter$/.test(location.ha
 // ---------- Feeding plan ----------
 const PL_RATIOS=[1,2,3,5,10,15,20];
 function plPeak(r,tC){return clamp(feedModel(r,tC==null?starterTempC():tC)*masterBlend().f*scK().k,1,30)}
-function plGrams(r){const keep=$('keepG').value.trim()===''?100:Math.max(0,val('keepG')),o=feedOf(r);const st=keep/(1+o.f+o.w);return `${g(st)} ${esc(mName())} + ${g(st*o.f)} flour + ${g(st*o.w)} water`}
+// Feed amounts: from the starter you start with (if set), otherwise from the total you want to end up with
+function feedAmts(r){const o=feedOf(r);let st;
+  if($('seedG').value.trim()!==''&&val('seedG')>0)st=val('seedG');
+  else{const keep=$('keepG').value.trim()===''?100:Math.max(0,val('keepG'));st=keep/(1+o.f+o.w)}
+  return {st,fl:st*o.f,wa:st*o.w,total:st*(1+o.f+o.w)}}
+function plGrams(r){const a=feedAmts(r);return `${g(a.st)} ${esc(mName())} + ${g(a.fl)} flour + ${g(a.wa)} water`}
 function plRatioTxt(r){return feedTxt(r)}
 function nextMix(){const [hh,mm]=($('mixAt').value||'09:00').split(':').map(Number);const d=new Date();d.setHours(hh,mm,0,0);if(d.getTime()<Date.now()+60*6e4)d.setDate(d.getDate()+1);return d}
 function lvPeakH(){const rs=Math.max(.1,val('r1')),rf=Math.max(.1,val('r2'));return clamp(baseModel(rf/rs,fermTempC())*stiffF(lvHyd())*lvComp().f*scK().k,1,30)}
@@ -772,7 +780,7 @@ function planCard(){
     // Refresh without baking: same feed as before the fridge, due again after the chosen gap
     const fdt=fed&&!isNaN(fed)?fed:null,due=fdt?add(fdt,days*24):null,overdue=due&&due<now;
     const dueTxt=due?(overdue?`<b>Due now</b> (last fed ${fdt.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'})})`:`Next one due by <b>${due.toLocaleDateString([], {weekday:'long',month:'short',day:'numeric'})}</b>`):'Tap "I just fed it" when you do it, and the app will say when the next one is due';
-    const keepSeed=(()=>{const keep=$('keepG').value.trim()===''?100:Math.max(0,val('keepG')),o=feedOf(fr);return keep/(1+o.f+o.w)})();
+    const keepSeed=feedAmts(fr).st;
     const refresh=`<li style="border:0;padding:4px 0 6px"><p><b>Refresh without baking</b>, ${days<=4?'every 3–4 days':days<=7?'about once a week':'about every 2 weeks'}. ${dueTxt}.</p></li>`+
       [`<b>Take ${nm} out.</b> No need to warm it up first. If there's grey liquid (hooch) on top, pour it off.`,
        `<b>Keep ${g(keepSeed)}, discard the rest</b> (or use the discard for crackers or pancakes).`,
@@ -848,6 +856,7 @@ function applyFeed(m){FEED.meta={savedAt:m.savedAt,fedAt:typeof m.fedAt==='strin
   if(m.ratio&&[...$('scRatio').options].some(o=>o.value===String(m.ratio))){$('scRatio').value=String(m.ratio);syncSH()}
   try{localStorage.setItem('sd-feed-meta',JSON.stringify(FEED.meta))}catch(e){}calc()}
 function feedNote(){}
+$('seedG').addEventListener('input',()=>{if($('seedG').value.trim()!=='')$('keepG').value=''});$('keepG').addEventListener('input',()=>{if($('keepG').value.trim()!=='')$('seedG').value=''});
 $('fedAt').addEventListener('change',saveFeed);$('scRatio').addEventListener('change',()=>{syncSH();saveFeed();calc()});
 
 // ----- "I just fed it" logs the feed, then asks one optional question about the previous one -----
