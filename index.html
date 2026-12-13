@@ -736,7 +736,7 @@ function coldCard(){
   let c=0,t=0,ready=null,over=null;const tau=1.75; // a shaped loaf takes a couple of hours to chill through
   while(t<96){const Td=fT+(bT-fT)*Math.exp(-t/tau);c+=fermRate(Td)*0.05;t+=0.05;if(ready==null&&c>=need)ready=t;if(over==null&&c>=limit){over=t;break}}
   if(ready==null)ready=96;if(over==null)over=96;
-  const add=h=>new Date(sh.getTime()+h*36e5),when=h=>`${fmtTime(add(h))}${dayWord(add(h))}`;
+  const add=h=>new Date(sh.getTime()+h*36e5),when=h=>`${fmtTime(add(h))} ${add(h).toLocaleDateString([], {weekday:'short'})}`;
   // long cold proofs weaken the gluten and turn very sour, so the window stops at ~36 h and the risk flag at ~48 h
   const risk=Math.min(over,48),w0=Math.max(ready,8),w1=Math.max(w0+2,Math.min(over*0.8,36)),best=Math.min(w1,Math.max(w0,12));
   const speed=E50<4?'very active':E50<6?'active':E50<8.5?'a bit slow':'slow';
